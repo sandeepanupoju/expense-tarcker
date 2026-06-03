@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Professional Expense Tracker</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,sans-serif}
+body{background:#0f172a;color:#fff;padding:20px}
+.container{max-width:1200px;margin:auto}
+h1{text-align:center;margin-bottom:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.card{background:linear-gradient(135deg,#1e293b,#334155);padding:20px;border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,.3);transition:.3s}
+.card:hover{transform:translateY(-5px)}
+.value{font-size:28px;font-weight:bold;margin-top:10px}
+.form{margin:20px 0;background:#1e293b;padding:20px;border-radius:16px}
+input,select,button{width:100%;padding:12px;margin-top:10px;border:none;border-radius:10px}
+button{background:#22c55e;color:#fff;font-weight:bold;cursor:pointer}
+button:hover{opacity:.9}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.chartbox,.tablebox{background:#1e293b;padding:20px;border-radius:16px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px;border-bottom:1px solid #334155}
+.delete{background:#ef4444;padding:6px 10px;border-radius:6px;color:#fff;cursor:pointer}
+@media(max-width:768px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>💰 Monthly Expense Tracker</h1>
+
+<div class="cards">
+<div class="card"><h3>Balance</h3><div id="balance" class="value">₹0</div></div>
+<div class="card"><h3>Income</h3><div id="income" class="value">₹0</div></div>
+<div class="card"><h3>Expense</h3><div id="expense" class="value">₹0</div></div>
+<div class="card"><h3>Savings</h3><div id="saving" class="value">₹0</div></div>
+</div>
+
+<div class="form">
+<input id="desc" placeholder="Description">
+<input id="amount" type="number" placeholder="Amount">
+<select id="type">
+<option value="income">Income</option>
+<option value="expense">Expense</option>
+</select>
+<select id="category">
+<option>Food</option><option>Transport</option><option>Shopping</option>
+<option>Bills</option><option>Entertainment</option><option>Health</option>
+<option>Salary</option><option>Others</option>
+</select>
+<button onclick="addTransaction()">Add Transaction</button>
+</div>
+
+<div class="grid">
+<div class="chartbox">
+<h3>Expense By Category</h3>
+<canvas id="pieChart"></canvas>
+</div>
+<div class="chartbox">
+<h3>Income vs Expense</h3>
+<canvas id="barChart"></canvas>
+</div>
+</div>
+
+<div class="tablebox" style="margin-top:20px">
+<h3>Transactions</h3>
+<table>
+<thead><tr><th>Description</th><th>Category</th><th>Type</th><th>Amount</th><th></th></tr></thead>
+<tbody id="tbody"></tbody>
+</table>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let data=JSON.parse(localStorage.getItem("expenses"))||[];
+
+function save(){localStorage.setItem("expenses",JSON.stringify(data));}
+
+function addTransaction(){
+ const d=document.getElementById("desc").value;
+ const a=+document.getElementById("amount").value;
+ const t=document.getElementById("type").value;
+ const c=document.getElementById("category").value;
+ if(!d||!a)return alert("Fill all fields");
+ data.push({d,a,t,c});
+ save();render();
+ document.getElementById("desc").value="";
+ document.getElementById("amount").value="";
+}
+
+function del(i){
+ data.splice(i,1);
+ save();render();
+}
+
+let pie,bar;
+
+function render(){
+ let income=data.filter(x=>x.t==="income").reduce((s,x)=>s+x.a,0);
+ let expense=data.filter(x=>x.t==="expense").reduce((s,x)=>s+x.a,0);
+ let balance=income-expense;
+
+ document.getElementById("income").innerText="₹"+income;
+ document.getElementById("expense").innerText="₹"+expense;
+ document.getElementById("balance").innerText="₹"+balance;
+ document.getElementById("saving").innerText="₹"+balance;
+
+ let rows="";
+ data.forEach((x,i)=>{
+ rows+=`<tr>
+ <td>${x.d}</td>
+ <td>${x.c}</td>
+ <td>${x.t}</td>
+ <td>₹${x.a}</td>
+ <td><span class="delete" onclick="del(${i})">Delete</span></td>
+ </tr>`;
+ });
+ document.getElementById("tbody").innerHTML=rows;
+
+ let cat={};
+ data.filter(x=>x.t==="expense").forEach(x=>cat[x.c]=(cat[x.c]||0)+x.a);
+
+ if(pie)pie.destroy();
+ pie=new Chart(document.getElementById("pieChart"),{
+ type:"doughnut",
+ data:{labels:Object.keys(cat),datasets:[{data:Object.values(cat)}]}
+ });
+
+ if(bar)bar.destroy();
+ bar=new Chart(document.getElementById("barChart"),{
+ type:"bar",
+ data:{labels:["Income","Expense"],
+ datasets:[{data:[income,expense]}]}
+ });
+}
+render();
+</script>
+</body>
+</html>
